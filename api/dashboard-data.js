@@ -78,7 +78,13 @@ function fmtKg(kg) {
   return (kg || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' kg';
 }
 
+const { checkAuth, requireAuth } = require('../lib/auth');
+
 module.exports = async (req, res) => {
+  if (!checkAuth(req)) {
+    requireAuth(res);
+    return;
+  }
   const token = process.env.NOTION_TOKEN;
   if (!token) {
     res.status(500).json({ error: 'NOTION_TOKEN não configurado nas variáveis de ambiente do projeto Vercel.' });
