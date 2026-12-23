@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Petit Chellit — Painel</title>
+<style>
+  :root {
+    --bg: #15110d;
+    --card: #1f1912;
+    --card-border: #342a1d;
+    --cream: #f6ead7;
+    --gold: #d9a441;
+    --gold-light: #f0c878;
+    --green: #7fb77e;
+    --red: #e08b7d;
+    --muted: #a9998a;
+    --gap: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--cream);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 40px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: linear-gradient(180deg, #1a140e 0%, rgba(21,17,13,0.97) 100%);
+    padding: 16px 16px 10px;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand .emoji { font-size: 22px; }
+  .brand h1 {
+    font-size: 17px;
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .updated {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab-btn {
+    flex: 0 0 auto;
+    background: transparent;
+    border: 1px solid var(--card-border);
+    color: var(--muted);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #1a140e;
+  }
+  .period-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    overflow-x: auto;
+  }
+  .period-btn {
+    flex: 0 0 auto;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    color: var(--cream);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .period-btn.active {
+    border-color: var(--gold);
+    color: var(--gold-light);
+  }
+  main {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .tab-panel { display: none; flex-direction: column; gap: var(--gap); }
+  .tab-panel.active { display: flex; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--gap);
+  }
+  .kpi-grid.single { grid-template-columns: 1fr; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .kpi-label {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+  .kpi-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--gold-light);
+    line-height: 1.1;
+  }
+  .kpi-value.pos { color: var(--green); }
+  .kpi-value.neg { color: var(--red); }
+  .kpi-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  h2 {
+    font-size: 14px;
+    margin: 0 0 10px;
+    color: var(--cream);
+    font-weight: 700;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--card-border); }
+  th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; }
+  td.num, th.num { text-align: right; }
+  .bar-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .bar-label { width: 76px; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+  .bar-track { flex: 1; height: 8px; background: #2a2118; border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--gold); border-radius: 6px; }
+  .bar-val { font-size: 12px; color: var(--cream); width: 54px; text-align: right; flex-shrink: 0; }
+  .note { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  .state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
+  .state.err { color: var(--red); }
+  @media (min-width: 640px) {
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="emoji">🍿</span>
+    <div>
+      <h1>Petit Chellit — Painel</h1>
+      <div class="updated" id="updated">Carregando...</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="geral">Visão geral</button>
+    <button class="tab-btn" data-tab="estoque">Estoque &amp; Produção</button>
+  </div>
+  <div class="period-row">
+    <button class="period-btn" data-days="7">7 dias</button>
+    <button class="period-btn active" data-days="30">30 dias</button>
+    <button class="period-btn" data-days="90">90 dias</button>
+    <button class="period-btn" data-days="365">Tudo</button>
+  </div>
+</header>
+
+<main>
+  <div id="loading" class="state">Carregando dados do Notion...</div>
+  <div id="errorBox" class="state err" style="display:none;"></div>
+
+  <section class="tab-panel active" id="tab-geral">
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Receita no período</div>
+        <div class="kpi-value" id="kpiReceita">—</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Unidades vendidas</div>
+        <div class="kpi-value" id="kpiUnidades">—</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Custos no período</div>
+        <div class="kpi-value" id="kpiCustos">—</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Lucro</div>
+        <div class="kpi-value" id="kpiLucro">—</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Margem</div>
+        <div class="kpi-value" id="kpiMargem">—</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Vendas por canal</h2>
+      <div id="canalBars"></div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-estoque">
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Produção no período (kg utilizados)</div>
+        <div class="kpi-value" id="kpiKgTotal">—</div>
+        <div class="kpi-sub">Convertido pelo rendimento de cada linha</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Produzido — Classic</div>
+        <div class="kpi-value" id="kpiClassicUn">—</div>
+        <div class="kpi-sub" id="kpiClassicKg"></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Produzido — Premium</div>
+        <div class="kpi-value" id="kpiPremiumUn">—</div>
+        <div class="kpi-sub" id="kpiPremiumKg"></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Produzido — Supreme</div>
+        <div class="kpi-value" id="kpiSupremeUn">—</div>
+        <div class="kpi-sub" id="kpiSupremeKg"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Estoque atual (Premium — embalagens prontas)</h2>
+      <table>
+        <thead><tr><th>Sabor</th><th class="num">Qtd.</th></tr></thead>
+        <tbody id="estoqueBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card" style="margin-top: 4px;">
+      <h2>Insumo em estoque → potencial de produtos</h2>
+      <p class="kpi-sub" id="insumoResumo"></p>
+      <table>
+        <thead><tr><th>Linha</th><th class="num">%</th><th class="num">Kg</th><th class="num">Unidades</th></tr></thead>
+        <tbody id="insumoBody"></tbody>
+      </table>
+      <p class="note">Divisão aplicada ao insumo ainda não usado (Status = "Em estoque"); não é um valor já produzido e não varia com o filtro de período.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const API_BASE = '/api/dashboard-data';
+let currentDays = 30;
+
+function fmtBRL(v) {
+  return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+function fmtNum(v) {
+  return (v || 0).toLocaleString('pt-BR');
+}
+function fmtKg(v) {
+  return (v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' kg';
+}
+
+async function loadData(days) {
+  const loading = document.getElementById('loading');
+  const errorBox = document.getElementById('errorBox');
+  loading.style.display = 'block';
+  loading.textContent = 'Carregando dados do Notion...';
+  errorBox.style.display = 'none';
+  try {
+    const r = await fetch(`${API_BASE}?days=${days}`);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Erro ao carregar dados');
+    render(data);
+    loading.style.display = 'none';
+  } catch (e) {
+    loading.style.display = 'none';
+    errorBox.style.display = 'block';
+    errorBox.textContent = 'Não consegui carregar os dados: ' + e.message;
+  }
+}
+
+function render(data) {
+  const updated = new Date(data.geradoEm);
+  document.getElementById('updated').textContent =
+    'Atualizado em ' + updated.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+  const g = data.visaoGeral;
+  document.getElementById('kpiReceita').textContent = fmtBRL(g.receitaTotal);
+  document.getElementById('kpiUnidades').textContent = fmtNum(g.unidadesVendidas) + ' un.';
+  document.getElementById('kpiCustos').textContent = fmtBRL(g.custoTotal);
+  const lucroEl = document.getElementById('kpiLucro');
+  lucroEl.textContent = fmtBRL(g.lucro);
+  lucroEl.className = 'kpi-value ' + (g.lucro >= 0 ? 'pos' : 'neg');
+  const margemEl = document.getElementById('kpiMargem');
+  margemEl.textContent = (g.margem || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+  margemEl.className = 'kpi-value ' + (g.margem >= 0 ? 'pos' : 'neg');
+
+  const canalBars = document.getElementById('canalBars');
+  canalBars.innerHTML = '';
+  const canalEntries = Object.entries(g.porCanal || {}).sort((a, b) => b[1] - a[1]);
+  const maxCanal = Math.max(1, ...canalEntries.map((e) => e[1]));
+  canalEntries.forEach(([canal, valor]) => {
+    const row = document.createElement('div');
+    row.className = 'bar-wrap';
+    row.innerHTML = `
+      <div class="bar-label">${canal}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(valor / maxCanal) * 100}%"></div></div>
+      <div class="bar-val">${fmtBRL(valor)}</div>
+    `;
+    canalBars.appendChild(row);
+  });
+  if (!canalEntries.length) {
+    canalBars.innerHTML = '<p class="kpi-sub">Sem vendas no período.</p>';
+  }
+
+  const p = data.producao;
+  document.getElementById('kpiKgTotal').textContent = p.kgTotalLabel;
+  document.getElementById('kpiClassicUn').textContent = fmtNum(p.porLinha.classicUn) + ' un.';
+  document.getElementById('kpiClassicKg').textContent = fmtKg(p.porLinha.classicKg);
+  document.getElementById('kpiPremiumUn').textContent = fmtNum(p.porLinha.premiumUn) + ' un.';
+  document.getElementById('kpiPremiumKg').textContent = fmtKg(p.porLinha.premiumKg);
+  document.getElementById('kpiSupremeUn').textContent = fmtNum(p.porLinha.supremeUn) + ' un.';
+  document.getElementById('kpiSupremeKg').textContent = fmtKg(p.porLinha.supremeKg);
+
+  const estoqueBody = document.getElementById('estoqueBody');
+  estoqueBody.innerHTML = '';
+  (data.estoqueAtual || []).forEach((r) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.sabor || '—'}</td><td class="num">${fmtNum(r.qtd)}</td>`;
+    estoqueBody.appendChild(tr);
+  });
+  if (!(data.estoqueAtual || []).length) {
+    estoqueBody.innerHTML = '<tr><td colspan="2">Sem dados de estoque.</td></tr>';
+  }
+
+  const ins = data.insumoPotencial;
+  document.getElementById('insumoResumo').textContent =
+    `${ins.kgDisponivelLabel} de insumo em estoque, ainda não usado.`;
+  const insumoBody = document.getElementById('insumoBody');
+  const SPLIT = { Premium: 70, Classic: 15, Supreme: 15 };
+  insumoBody.innerHTML = ['Premium', 'Classic', 'Supreme']
+    .map((l) => `
+      <tr>
+        <td>${l}</td>
+        <td class="num">${SPLIT[l]}%</td>
+        <td class="num">${fmtKg(ins[l.toLowerCase() + 'Kg'])}</td>
+        <td class="num">${fmtNum(ins[l.toLowerCase() + 'Un'])}</td>
+      </tr>
+    `).join('');
+}
+
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+document.querySelectorAll('.period-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.period-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentDays = parseInt(btn.dataset.days, 10);
+    loadData(currentDays);
+  });
+});
+
+loadData(currentDays);
+</script>
+</body>
+</html>
