@@ -143,19 +143,25 @@ module.exports = async (req, res) => {
     });
 
     // ---- Estoque ----
-    const estoque = estoqueRaw.map((pg) => ({
-      produto: getTitle(pg, 'Produto'),
-      linha: getSelect(pg, 'Linha'),
-      sabor: getSelect(pg, 'Sabor'),
-      qtd: getNumber(pg, 'Qtd. em estoque'),
-      custoUnitario: getNumber(pg, 'Custo unitário'),
-      precoVenda: getNumber(pg, 'Preço de venda'),
-    }));
-    // Só Premium tem embalagem pronta em estoque (Classic/Supreme são montados na hora)
-    const estoqueAtual = estoque
+    // Só Premium tem embalagem pronta em estoque (Classic/Supreme são montados na hora,
+    // mas ainda aparecem na tabela, com Qtd "—", pois têm preço de venda cadastrado).
+    const estoqueTabela = estoqueRaw
+      .map((pg) => {
+        const propQtd = pg.properties['Qtd. em estoque'];
+        const temQtd = propQtd && typeof propQtd.number === 'number';
+        return {
+          produto: getTitle(pg, 'Produto'),
+          linha: getSelect(pg, 'Linha'),
+          sabor: getSelect(pg, 'Sabor'),
+          qtd: temQtd ? propQtd.number : null,
+          precoVenda: getNumber(pg, 'Preço de venda'),
+        };
+      })
+      .sort((a, b) => (b.qtd ?? -1) - (a.qtd ?? -1));
+    const estoqueAtual = estoqueTabela
       .filter((r) => r.linha === 'Premium')
       .map((r) => ({ sabor: r.sabor, qtd: r.qtd }))
-      .sort((a, b) => b.qtd - a.qtd);
+      .sort((a, b) => (b.qtd || 0) - (a.qtd || 0));
 
     // ---- Fluxo de Caixa (vendas e custos) ----
     const fluxoCaixa = fluxoCaixaRaw.map((pg) => ({
@@ -175,6 +181,7 @@ module.exports = async (req, res) => {
     const custoTotal = Math.abs(custos.reduce((s, r) => s + (r.valor || 0), 0));
     const lucro = receitaTotal - custoTotal;
     const margem = receitaTotal > 0 ? (lucro / receitaTotal) * 100 : 0;
+    const ticketMedio = unidadesVendidas > 0 ? receitaTotal / unidadesVendidas : 0;
 
     const porCanal = {};
     vendas.forEach((r) => {
@@ -182,15 +189,17 @@ module.exports = async (req, res) => {
       porCanal[c] = (porCanal[c] || 0) + (r.valor || 0);
     });
 
-    // série diária de vendas (para o gráfico de linha)
-    const porDia = {};
+    const porLinhaReceita = { Classic: 0, Premium: 0, Supreme: 0 };
     vendas.forEach((r) => {
-      if (!r.data) return;
-      porDia[r.data] = (porDia[r.data] || 0) + (r.valor || 0);
+      if (porLinhaReceita.hasOwnProperty(r.linha)) porLinhaReceita[r.linha] += r.valor || 0;
     });
-    const serieDiaria = Object.keys(porDia)
-      .sort()
-      .map((d) => ({ data: d, valor: porDia[d] }));
+
+    // vendas "cruas" do período, para o front montar a série temporal (dia/mês) e
+    // os gráficos por linha sem precisar de outra chamada
+    const vendasSerie = vendas
+      .filter((r) => r.data)
+      .map((r) => ({ data: r.data, linha: r.linha, canal: r.canal, quantidade: r.quantidade || 0, valor: r.valor || 0 }))
+      .sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
 
     res.setHeader('Cache-Control', 'no-store');
     res.status(200).json({
@@ -202,8 +211,10 @@ module.exports = async (req, res) => {
         custoTotal,
         lucro,
         margem,
+        ticketMedio,
         porCanal,
-        serieDiaria,
+        porLinhaReceita,
+        vendasSerie,
       },
       producao: {
         kgTotalLabel: fmtKg(kgTotal),
@@ -211,6 +222,7 @@ module.exports = async (req, res) => {
         porLinha: kpisLinha,
       },
       estoqueAtual,
+      estoqueTabela,
       insumoPotencial: {
         ...insumoPotencial,
         kgDisponivelLabel: fmtKg(kgDisponivel),
